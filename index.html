@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <!-- Réglages de base de la page -->
+  <meta charset="UTF-8">
+  <!-- Cette ligne rend la page lisible sur un téléphone -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculateur de pourboire</title>
+
+  <!-- ===== STYLE (l'apparence de la page) ===== -->
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #f2f4f8;
+      color: #1d2433;
+      margin: 0;
+      padding: 16px;
+    }
+
+    .carte {
+      max-width: 420px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-top: 0;
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 1.4rem;
+      padding: 12px;
+      border: 2px solid #c8cfdc;
+      border-radius: 10px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #1f5fbf;
+    }
+
+    /* Les trois boutons de pourboire, côte à côte */
+    .boutons {
+      display: flex;
+      gap: 8px;
+      margin: 8px 0 20px;
+    }
+
+    .boutons button {
+      flex: 1;
+      font-size: 1.2rem;
+      padding: 14px 0;
+      border: 2px solid #1f5fbf;
+      background: white;
+      color: #1f5fbf;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* Le bouton choisi est coloré */
+    .boutons button.actif {
+      background: #1f5fbf;
+      color: white;
+    }
+
+    .ligne {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #e6e9ef;
+      font-size: 1.1rem;
+    }
+
+    .total {
+      font-size: 1.5rem;
+      font-weight: bold;
+      border-bottom: none;
+      padding-top: 16px;
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: #667085;
+      text-align: center;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== CONTENU (ce qu'on voit) ===== -->
+  <div class="carte">
+    <h1>Calculateur de pourboire</h1>
+
+    <label for="montant">Montant avant taxes ($)</label>
+    <input id="montant" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
+
+    <p><strong>Pourboire</strong></p>
+    <div class="boutons">
+      <button type="button" data-taux="15">15 %</button>
+      <button type="button" data-taux="18" class="actif">18 %</button>
+      <button type="button" data-taux="20">20 %</button>
+    </div>
+
+    <div class="ligne"><span>Sous-total</span><span id="sousTotal">0,00 $</span></div>
+    <div class="ligne"><span>TPS (5 %)</span><span id="tps">0,00 $</span></div>
+    <div class="ligne"><span>TVQ (9,975 %)</span><span id="tvq">0,00 $</span></div>
+    <div class="ligne"><span>Pourboire (<span id="tauxAffiche">18</span> %)</span><span id="pourboire">0,00 $</span></div>
+    <div class="ligne total"><span>Total</span><span id="total">0,00 $</span></div>
+
+    <p class="note">Le pourboire est calculé sur le montant avant taxes.</p>
+  </div>
+
+  <!-- ===== SCRIPT (les calculs) ===== -->
+  <script>
+    // Taux de taxes au Québec
+    const TAUX_TPS = 0.05;     // 5 %
+    const TAUX_TVQ = 0.09975;  // 9,975 %
+
+    // Pourboire choisi au départ : 18 %
+    let tauxPourboire = 18;
+
+    // On va chercher les éléments de la page dont on a besoin
+    const champMontant = document.getElementById("montant");
+    const boutons = document.querySelectorAll(".boutons button");
+
+    // Affiche un nombre en format d'argent québécois, ex. : 12,50 $
+    function formaterArgent(nombre) {
+      return nombre.toLocaleString("fr-CA", { style: "currency", currency: "CAD" });
+    }
+
+    // Arrondit au cent près
+    function arrondir(nombre) {
+      return Math.round(nombre * 100) / 100;
+    }
+
+    // Fait tous les calculs et met la page à jour
+    function calculer() {
+      // Accepte la virgule ou le point comme séparateur décimal
+      const texte = champMontant.value.replace(",", ".");
+      const montant = parseFloat(texte) || 0;
+
+      const tps = arrondir(montant * TAUX_TPS);
+      const tvq = arrondir(montant * TAUX_TVQ);
+      const pourboire = arrondir(montant * tauxPourboire / 100);
+      const total = montant + tps + tvq + pourboire;
+
+      document.getElementById("sousTotal").textContent = formaterArgent(montant);
+      document.getElementById("tps").textContent = formaterArgent(tps);
+      document.getElementById("tvq").textContent = formaterArgent(tvq);
+      document.getElementById("pourboire").textContent = formaterArgent(pourboire);
+      document.getElementById("tauxAffiche").textContent = tauxPourboire;
+      document.getElementById("total").textContent = formaterArgent(total);
+    }
+
+    // Recalcule chaque fois qu'on tape dans le champ
+    champMontant.addEventListener("input", calculer);
+
+    // Quand on appuie sur un bouton de pourboire
+    boutons.forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        // On enlève la couleur de tous les boutons...
+        boutons.forEach(function (b) { b.classList.remove("actif"); });
+        // ...et on colore celui qui a été choisi
+        bouton.classList.add("actif");
+
+        tauxPourboire = Number(bouton.dataset.taux);
+        calculer();
+      });
+    });
+
+    // Premier calcul au chargement de la page
+    calculer();
+  </script>
+</body>
+</html>
